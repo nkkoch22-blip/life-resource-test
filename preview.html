@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Жизненный ресурс – живая карта</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fdfdfd; color: #333; padding: 20px; }
+h1 { color: #2a7ae2; }
+.group { border-radius: 8px; padding: 15px; margin-bottom: 15px; color: #fff; transition: background 0.3s; }
+.punkt { margin: 8px 0; }
+button { margin: 0 5px 5px 0; padding: 5px 10px; cursor: pointer; border-radius: 4px; border: 1px solid #888; }
+button.selected { border: 2px solid #fff; font-weight: bold; }
+.summary { margin-top: 30px; padding: 15px; border-radius: 8px; background: #eef; }
+.color-legend { margin-top: 10px; }
+.color-box { display: inline-block; width: 20px; height: 20px; margin: 0 5px; vertical-align: middle; border: 1px solid #888; }
+</style>
+</head>
+<body>
+
+<h1>Интерактивный тест «Жизненный ресурс»</h1>
+<p>Для каждого пункта выберите символ: <b>--</b> — полностью проседает, <b>-+</b> — частично ресурсно, <b>+-</b> — ресурс есть, <b>++</b> — стабильно.</p>
+
+<div id="test-container"></div>
+
+<div class="summary">
+  <h2>Сводка по группам</h2>
+  <div id="summary-container"></div>
+  <div class="color-legend">
+    <span class="color-box" style="background:red"></span> --  
+    <span class="color-box" style="background:orange"></span> -+  
+    <span class="color-box" style="background:yellow"></span> +-  
+    <span class="color-box" style="background:green"></span> ++
+  </div>
+</div>
+
+<script>
+const groups = [
+  {name:"I. Энергетический баланс", items:["Я высыпаюсь большую часть недели","Моё питание регулярное и сбалансированное","В моей жизни есть движение / физическая активность","Я умею отдыхать без чувства вины"]},
+  {name:"I. Соматическое здоровье", items:["У меня нет постоянных болей","Уровень энергии стабилен в течение дня","Я слежу за состоянием здоровья (анализы, чекапы)","У меня нет ощущения хронического истощения"]},
+  {name:"I. Телесная идентичность", items:["Мне комфортно в своём теле","Я чувствую себя привлекательным(ой)","Я принимаю свою внешность","Я чувствую связь с телом (ощущаю сигналы усталости, напряжения)"]},
+  {name:"I. Нейрофизиологическая устойчивость", items:["Я быстро восстанавливаюсь после стресса","У меня нет постоянного внутреннего напряжения","Я редко «взрываюсь» на мелочи","Мой сон не нарушен тревогой"]},
+  {name:"II. Эмоциональная сфера", items:["Я понимаю, что чувствую","Я могу выражать эмоции экологично","Я не подавляю чувства надолго","Я умею сопереживать другим"]},
+  {name:"II. Когнитивная сфера", items:["Мне легко концентрироваться","Я умею адаптироваться к изменениям","Я принимаю решения без долгих мучений","Я открыт(а) новому опыту"]},
+  {name:"II. Личностная целостность", items:["У меня есть ощущение «я знаю, кто я»","Я умею говорить «нет»","Моя самооценка не зависит полностью от чужого мнения","Я чувствую внутреннюю опору"]},
+  {name:"II. Ценностно-смысловой уровень", items:["Я понимаю, зачем делаю то, что делаю","У меня есть долгосрочные ориентиры","Мои действия соответствуют моим ценностям","Я чувствую смысл в своей жизни"]},
+  {name:"III. Партнёрская система", items:["В отношениях есть эмоциональная близость","Мы можем обсуждать сложные темы","Есть физическая/интимная связь","У нас есть общие цели"]},
+  {name:"III. Родительская система", items:["Я чувствую контакт с ребёнком","Я не живу в постоянном родительском чувстве вины","В семье есть согласованность в воспитании","Я не растворяюсь полностью в роли родителя"]},
+  {name:"III. Расширенная семья", items:["У меня выстроены границы с родителями","В отношениях с родственниками больше поддержки, чем напряжения","Я не живу под давлением лояльностей","Я могу дистанцироваться без чувства вины"]},
+  {name:"III. Горизонтальные связи", items:["У меня есть друзья","Я чувствую социальную включённость","Я не изолирован(а)","В моём окружении есть люди, которые меня поддерживают"]},
+  {name:"IV. Профессиональная деятельность", items:["Моя работа приносит достаточный доход","Я не нахожусь в хроническом выгорании","У меня понятная зона ответственности","Я чувствую удовлетворение от результатов"]},
+  {name:"IV. Карьерно-компетентностный рост", items:["Я развиваюсь профессионально","Мне интересно учиться","Я ощущаю прогресс","У меня есть амбиции или ориентиры роста"]},
+  {name:"IV. Творческая реализация", items:["В моей жизни есть место самовыражению","Я могу создавать, а не только выполнять","Я чувствую свободу проявления","Я получаю удовольствие от процесса"]},
+  {name:"IV. Средовой контекст и восстановление", items:["Моё пространство комфортно для жизни","Финансовая ситуация не вызывает постоянного страха","У меня есть регулярный отдых","Я могу менять обстановку (поездки, перезагрузка"]},
+];
+
+const symbols = ["--","-+","+-","++"];
+const colors = {"--":"red","-+":"orange","+-":"yellow","++":"green"};
+const container = document.getElementById("test-container");
+const summaryContainer = document.getElementById("summary-container");
+
+function updateGroupColor(groupDiv, counts){
+  const total = 4; // 4 пункта
+  // вычисляем средний вес: -- =0, -+=1, +- =2, ++=3
+  let score = counts["--"]*0 + counts["-+"]*1 + counts["+ -".replace(" ","")] ? 2 : 2 + counts["++"]*3; 
+  // но проще: берем преобладающий символ
+  let maxCount = 0;
+  let mainSym = "--";
+  for(const s of symbols){
+    if(counts[s]>maxCount){ maxCount=counts[s]; mainSym=s; }
+  }
+  groupDiv.style.background = colors[mainSym];
+}
+
+groups.forEach((g,i)=>{
+  const div = document.createElement("div");
+  div.className = "group";
+  div.dataset.index=i;
+  const h = document.createElement("h2");
+  h.textContent = g.name;
+  div.appendChild(h);
+  
+  g.items.forEach((item,j)=>{
+    const p = document.createElement("div");
+    p.className="punkt";
+    p.textContent=`${j+1}. ${item} `;
+    symbols.forEach(s=>{
+      const btn = document.createElement("button");
+      btn.textContent=s;
+      btn.onclick=()=>{
+        p.querySelectorAll("button").forEach(b=>b.classList.remove("selected"));
+        btn.classList.add("selected");
+        btn.dataset.selected=s;
+        updateSummary();
+      };
+      p.appendChild(btn);
+    });
+    div.appendChild(p);
+  });
+  
+  container.appendChild(div);
+});
+
+function updateSummary(){
+  summaryContainer.innerHTML="";
+  container.querySelectorAll(".group").forEach(div=>{
+    let counts = {"--":0,"-+":0,"+-":0,"++":0};
+    div.querySelectorAll(".punkt").forEach(p=>{
+      const sel = p.querySelector(".selected");
+      if(sel) counts[sel.textContent]++;
+    });
+    // обновляем цвет группы
+    let maxCount = 0;
+    let mainSym="--";
+    for(const s of symbols){
+      if(counts[s]>maxCount){ maxCount=counts[s]; mainSym=s; }
+    }
+    div.style.background = colors[mainSym];
+    // добавляем к сводке
+    let html=`<strong>${div.querySelector("h2").textContent}</strong> `;
+    for(const s of symbols){ html+=`<span class="color-box" style="background:${colors[s]}" title="${s}">${counts[s]}</span>`; }
+    html+="<br>";
+    summaryContainer.innerHTML+=html;
+  });
+}
+
+</script>
+
+</body>
+</html>
